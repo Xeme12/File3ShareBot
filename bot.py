@@ -72,7 +72,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # Warning message
         await update.message.reply_text(
             "⚠️ <b>SECURITY NOTICE</b>\n\n"
-            "This file will be automatically deleted from your chat in <b>5 minutes</b>.\n"
+            "This file will be automatically deleted from your chat in <b>60 minutes</b>.\n"
             "Please download or save it immediately.",
             parse_mode=ParseMode.HTML
         )
