@@ -1,3 +1,6 @@
+import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import logging
 import random
 import string
@@ -14,10 +17,11 @@ from telegram.ext import (
 from telegram.constants import ParseMode
 
 # ================= CONFIG =================
-BOT_TOKEN = "8747317906:AAGHbulK5tH6hb7uebhZOsvqI8CHkwyRTwQ"
+BOT_TOKEN = os.getenv("BOT_TOKEN", "8747317906:AAGHbulK5tH6hb7uebhZOsvqI8CHkwyRTwQ")
 BOT_USERNAME = "File3ShareBot" # Change your bot username without @
 CHANNEL_ID = -1006023284980          # private storage channel
 DELETE_AFTER = 3600                        # 60 minutes
+PORT = int(os.getenv("PORT", "10000"))
 # =========================================
 
 # In-memory database (link -> file info)
@@ -28,6 +32,22 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     level=logging.INFO
 )
+
+# ================= HEALTH / KEEP-ALIVE SERVER =================
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"Bot is alive")
+
+    def log_message(self, format, *args):
+        return
+
+def start_web_server():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), HealthHandler)
+    logging.info(f"Keep-alive web server listening on port {PORT}...")
+    server.serve_forever()
 
 # Generate random link code
 def generate_code(length=8):
@@ -148,6 +168,8 @@ async def auto_delete(context, chat_id, message_id):
 
 # ================= MAIN =================
 def main():
+    threading.Thread(target=start_web_server, daemon=True).start()
+
     app = (
         Application.builder()
         .token(BOT_TOKEN)
